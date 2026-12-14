@@ -1,0 +1,26 @@
+# Swyft Business Broker
+
+> Swyft Business Broker is a value-added business broker run by Swyft (Swyft Solutions LLC) and led by Colin Speer. It helps people who bought a business scale it, and helps owners who want to sell scale up before selling. There are no listings, and no price or timeline is promised.
+
+Growth options:
+
+- Swyft HQ door-to-door sales teams: https://swyft-hq.com/
+- Swyft International offshore staff placements: https://swyft-hq.com/international/
+- Swyft Digital: Paid lead ads with a setter who books appointments.
+- Swyft Outbound: Cold calling and cold email outreach.
+
+Contact: Colin Speer, colin@swyft-hq.com, 267-606-8667. Start at https://swyftbb.com/contact/
+
+## Pages
+
+- [Home](https://swyftbb.com/): Value-added business broker for buyers scaling after a purchase and owners scaling up before a sale.
+- [Sellers](https://swyftbb.com/sellers/): Increase business value before selling: scale up first, then run the sale conversation.
+- [Buyers](https://swyftbb.com/buyers/): Grow a business after buying it with Swyft growth options.
+- [About](https://swyftbb.com/about/): Who runs Swyft Business Broker and which Swyft teams do the growth work.
+- [Contact](https://swyftbb.com/contact/): Talk to Colin Speer by email, phone, or the contact form.
+- [Privacy](https://swyftbb.com/privacy/): How we handle what you send us.
+- [Sitemap](https://swyftbb.com/sitemap/): Every page on the site.
+
+## Optional
+
+- [sitemap.xml](https://swyftbb.com/sitemap.xml)
