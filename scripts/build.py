@@ -3,8 +3,8 @@
 
 Usage (from the repo root):  python3 scripts/build.py
 
-Writes index.html, sellers/, buyers/, about/, contact/, privacy/, 404.html,
-sitemap.xml and robots.txt at the repo root. The output is committed, so
+Writes index.html, sellers/, buyers/, about/, contact/, privacy/, sitemap/,
+404.html, sitemap.xml, robots.txt and llms.txt at the repo root. The output is committed, so
 GitHub Pages serves it as-is. No dependencies beyond the Python 3 stdlib.
 
 All internal links and asset paths are relative so the site works on the
@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SITE_URL = "https://swyftbb.com/"  # production intent host; change here and rebuild if needed
 YEAR = "2026"
-LASTMOD = "2026-11-25"
+LASTMOD = "2026-12-13"
 EMAIL = "colin@swyft-hq.com"
 PHONE_DISPLAY = "267-606-8667"
 PHONE_TEL = "+12676068667"
@@ -29,6 +29,13 @@ HQ_INTL = "https://swyft-hq.com/international/"
 HQ_ABOUT = "https://swyft-hq.com/about/"
 INTL_SITE = "https://swyftinternational.com/"
 OG_IMAGE = SITE_URL + "assets/og-image.png"
+
+# Swyft Digital and Swyft Outbound are named without links until Colin
+# confirms their domains are live. Set these to the live URLs to link them.
+DIGITAL_URL = None
+OUTBOUND_URL = None
+DIGITAL_DESC = "Paid lead ads with a setter who books appointments."
+OUTBOUND_DESC = "Cold calling and cold email outreach."
 
 INDUSTRIES = [
     ("Exteriors and roofing", "exteriors"),
@@ -108,6 +115,14 @@ def header(r, current):
   </header>"""
 
 
+def svc_name(name, url, plain_class=""):
+    """A service name: a link once its domain is confirmed live, plain text until then."""
+    if url:
+        return f'<a href="{url}">{name}</a>'
+    cls = f' class="{plain_class}"' if plain_class else ""
+    return f"<span{cls}>{name}</span>"
+
+
 def footer(r):
     return f"""  <footer class="site-footer">
     <div class="wrap foot-grid">
@@ -116,15 +131,17 @@ def footer(r):
           <img src="{r}assets/logo-white.svg" alt="Swyft" width="164" height="26">
           <span class="logo-sub">Business Broker</span>
         </a>
-        <p>A value-added business broker. We help owners raise value before a sale and help buyers grow after the purchase, with the growth work done by Swyft HQ.</p>
+        <p>A value-added business broker. We help people who bought a business scale it, and help owners who want to sell scale up first. No listings, no promised price or timeline.</p>
       </div>
       <div>
         <p class="foot-title">Site</p>
         <ul>
+          <li><a href="{r or './'}">Home</a></li>
           <li><a href="{r}sellers/">Sellers</a></li>
           <li><a href="{r}buyers/">Buyers</a></li>
           <li><a href="{r}about/">About</a></li>
           <li><a href="{r}contact/">Contact</a></li>
+          <li><a href="{r}sitemap/">Sitemap</a></li>
         </ul>
       </div>
       <div>
@@ -135,6 +152,8 @@ def footer(r):
           <li><a href="{HQ_IND}">Industries</a></li>
           <li><a href="{HQ_INTL}">Swyft International</a></li>
           <li><a href="{INTL_SITE}">swyftinternational.com</a></li>
+          <li>{svc_name("Swyft Digital", DIGITAL_URL, "foot-plain")}</li>
+          <li>{svc_name("Swyft Outbound", OUTBOUND_URL, "foot-plain")}</li>
         </ul>
       </div>
       <div>
@@ -191,13 +210,13 @@ def head(r, title, desc, url, noindex=False, extra_head="", ld=None):
 
 
 ORG = {
-    "@type": "Organization",
+    "@type": ["Organization", "ProfessionalService"],
     "@id": ORG_ID,
     "name": "Swyft Business Broker",
     "url": SITE_URL,
     "logo": SITE_URL + "assets/apple-touch-icon.png",
     "image": OG_IMAGE,
-    "description": "A value-added business broker. Swyft Business Broker helps owners raise the value of a business before a sale and helps buyers grow the business after a purchase, using Swyft HQ door-to-door sales teams and Swyft International placements.",
+    "description": "A value-added business broker. Swyft Business Broker helps people who bought a business scale it, and helps owners who want to sell scale up before selling, using Swyft HQ door-to-door sales teams, Swyft International placements, Swyft Digital paid lead ads with a setter who books appointments, and Swyft Outbound cold calling and cold email outreach.",
     "email": EMAIL,
     "telephone": PHONE_LD,
     "brand": {"@type": "Brand", "name": "Swyft"},
@@ -208,6 +227,12 @@ ORG = {
         "url": HQ,
     },
     "sameAs": [HQ],
+    "areaServed": {"@type": "Country", "name": "United States"},
+    "knowsAbout": [
+        "Business brokerage",
+        "Growing a business after buying it",
+        "Increasing business value before selling",
+    ],
     "contactPoint": {
         "@type": "ContactPoint",
         "contactType": "sales",
@@ -219,40 +244,54 @@ ORG = {
 }
 
 
+PERSON_ID = SITE_URL + "about/#colin-speer"
+PERSON = {
+    "@type": "Person",
+    "@id": PERSON_ID,
+    "name": "Colin Speer",
+    "url": SITE_URL + "about/",
+    "email": EMAIL,
+    "telephone": PHONE_LD,
+    "worksFor": {"@id": ORG_ID},
+}
+
+
 def breadcrumb(name, url):
-    return {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL},
-            {"@type": "ListItem", "position": 2, "name": name, "item": url},
-        ],
-    }
+    items = [{"@type": "ListItem", "position": 1, "name": "Home", "item": SITE_URL}]
+    if url != SITE_URL:
+        items.append({"@type": "ListItem", "position": 2, "name": name, "item": url})
+    return {"@type": "BreadcrumbList", "@id": url + "#breadcrumb", "itemListElement": items}
 
 
-def page_ld(kind, name, url, desc):
-    return {
-        "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": kind,
-                "@id": url + "#webpage",
-                "url": url,
-                "name": name,
-                "description": desc,
-                "inLanguage": "en-US",
-                "isPartOf": {"@id": WEBSITE_ID},
-                "publisher": {"@id": ORG_ID},
-            },
-            breadcrumb(name.split(" | ")[0], url),
-            {
-                "@type": "WebSite",
-                "@id": WEBSITE_ID,
-                "url": SITE_URL,
-                "name": "Swyft Business Broker",
-            },
-            ORG,
-        ],
-    }
+def page_ld(kind, crumb, title, url, desc, faqs=None, person=False):
+    graph = [
+        {
+            "@type": kind,
+            "@id": url + "#webpage",
+            "url": url,
+            "name": title,
+            "description": desc,
+            "inLanguage": "en-US",
+            "isPartOf": {"@id": WEBSITE_ID},
+            "publisher": {"@id": ORG_ID},
+            "breadcrumb": {"@id": url + "#breadcrumb"},
+        },
+        breadcrumb(crumb, url),
+        {
+            "@type": "WebSite",
+            "@id": WEBSITE_ID,
+            "url": SITE_URL,
+            "name": "Swyft Business Broker",
+            "inLanguage": "en-US",
+            "publisher": {"@id": ORG_ID},
+        },
+        ORG,
+    ]
+    if person:
+        graph.append(PERSON)
+    if faqs:
+        graph.append(faq_ld(faqs, url))
+    return {"@context": "https://schema.org", "@graph": graph}
 
 
 def crumbs(r, name):
@@ -268,11 +307,94 @@ def hero_bg():
     return '    <div class="hero-grid" aria-hidden="true"></div>\n    <div class="hero-glow" aria-hidden="true"></div>'
 
 
-def answer(text):
-    return f"""        <div class="answer">
-          <p class="answer-label">Quick answer</p>
+def faq_section(heading, items, cls="section"):
+    """Visible FAQ. The same items feed the FAQPage JSON-LD via faq_ld()."""
+    rows = "\n".join(
+        f"""          <details>
+            <summary><h3>{q}</h3></summary>
+            <div class="faq-a"><p>{a}</p></div>
+          </details>"""
+        for q, a in items
+    )
+    return f"""    <section class="{cls} faq" aria-labelledby="faq-h">
+      <div class="wrap">
+        <h2 id="faq-h">{heading}</h2>
+        <div class="faq-list">
+{rows}
+        </div>
+      </div>
+    </section>"""
+
+
+def faq_ld(items, url):
+    return {
+        "@type": "FAQPage",
+        "@id": url + "#faq",
+        "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in items
+        ],
+    }
+
+
+# The four growth options. Digital and Outbound are described only in plain
+# terms (no results, no prices) and are not linked until their domains are live.
+GROWTH = [
+    (
+        "Swyft HQ",
+        "Door-to-door sales teams",
+        "Swyft HQ recruits, trains, houses, and manages reps who sell your service door to door on your paperwork, up to the capacity you set. You keep the brand, the customer, and the work.",
+        HQ_HOW,
+        "How it works on Swyft HQ",
+    ),
+    (
+        "Swyft International",
+        "Offshore staff placements",
+        "Offshore staff for seats that do not need a truck: appointment setting, customer support, bookkeeping, and admin.",
+        HQ_INTL,
+        "Swyft International on Swyft HQ",
+    ),
+    ("Swyft Digital", "Paid lead ads with a setter", DIGITAL_DESC, DIGITAL_URL, "Swyft Digital"),
+    ("Swyft Outbound", "Cold calling and cold email", OUTBOUND_DESC, OUTBOUND_URL, "Swyft Outbound"),
+]
+
+
+def growth_cards():
+    out = []
+    for name, h, p, href, label in GROWTH:
+        if href:
+            out.append(
+                f"""          <a class="card" href="{href}">
+            <span class="card-tag">{name}</span>
+            <span class="card-go" aria-hidden="true">&#8599;</span>
+            <h3>{h}</h3>
+            <p>{p}</p>
+            <span class="card-link">{label}</span>
+          </a>"""
+            )
+        else:
+            out.append(
+                f"""          <div class="card">
+            <span class="card-tag">{name}</span>
+            <h3>{h}</h3>
+            <p>{p}</p>
+          </div>"""
+            )
+    return "\n".join(out)
+
+
+def growth_section(heading, text, cls="section", hid="growth-h"):
+    return f"""    <section class="{cls}" aria-labelledby="{hid}">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="{hid}">{heading}</h2>
           <p>{text}</p>
-        </div>"""
+        </div>
+        <div class="grid2">
+{growth_cards()}
+        </div>
+      </div>
+    </section>"""
 
 
 def cta_band(r, heading, text, ghost_href=HQ, ghost_label="See how Swyft HQ runs the work"):
@@ -375,20 +497,42 @@ def lever_cards():
     return "\n".join(out)
 
 
-HOME_DESC = "Swyft Business Broker is a value-added business broker. We help owners raise the value of a business before they sell and help buyers grow it after they buy."
+HOME_DESC = "Swyft Business Broker is a value-added business broker. We help buyers grow a business after buying it and help owners scale up to increase business value before selling."
 HOME_TITLE = "Swyft Business Broker | Value-added business broker"
+
+HOME_FAQ = [
+    (
+        "What is a value-added business broker?",
+        "A business broker that also works on the business itself. Swyft Business Broker helps people who bought a business scale it, and helps owners who want to sell scale up before selling, using Swyft growth services.",
+    ),
+    (
+        "Who is Swyft Business Broker for?",
+        "Two groups. Buyers who want to grow a business after buying it, and owners who want to increase business value before selling.",
+    ),
+    (
+        "What growth options are there?",
+        "Swyft HQ door-to-door sales teams, Swyft International offshore staff placements, Swyft Digital paid lead ads with a setter who books appointments, and Swyft Outbound cold calling and cold email outreach.",
+    ),
+    (
+        "Do you have listings, or promise a sale price or timeline?",
+        "No. There are no listings on this site, and we do not promise a price or a timeline. A sale of a business involves your own counsel and the usual due diligence.",
+    ),
+    (
+        "How do I start?",
+        f"Talk to Colin Speer. Email {EMAIL} or call {PHONE_DISPLAY}. The first step is a conversation, not a valuation.",
+    ),
+]
 
 HOME_MAIN = f"""    <section class="hero hero-home">
 {hero_bg()}
       <div class="wrap">
         <span class="eyebrow"><span class="dot"></span>Value-added business broker</span>
-        <h1>Sell a business worth more, or <span class="grad">grow the one you buy.</span></h1>
-        <p class="lede">We help owners raise the value of a business before they sell, and help buyers grow the business after they buy. The growth work is done by Swyft HQ.</p>
+        <h1>Value-added business broker: <span class="grad">scale after you buy, or before you sell.</span></h1>
+        <p class="lede">Bought a business? We help you scale it. Planning to sell? We help you scale up first, so a buyer sees more accounts, a written sales process, and less that depends on you. Sell a business worth more, or grow the one you buy.</p>
         <div class="cta-row">
           <a class="btn" href="{{R}}contact/">Talk to Colin</a>
           <a class="btn btn-ghost" href="{HQ}">See how Swyft HQ runs the work {ARROW}</a>
         </div>
-{answer("Swyft Business Broker is a business broker that adds value on both sides of a sale. Before you sell, Swyft HQ can put a trained door-to-door team on your service to add sold accounts, and Swyft International can place support or admin staff so the business leans on you less. After a purchase, the same services help the new owner grow. There are no listings here and no promised price or timeline. It starts with a call with Colin Speer.")}
       </div>
     </section>
 
@@ -396,15 +540,15 @@ HOME_MAIN = f"""    <section class="hero hero-home">
       <div class="wrap split">
         <div class="split-copy">
           <span class="eyebrow"><span class="dot"></span>For sellers</span>
-          <h2 id="sellers-h">Raise the value first. Sell when you are ready.</h2>
-          <p>Buyers pay for accounts, documented process, and a business that runs without the owner on every call. We work on those before the sale.</p>
+          <h2 id="sellers-h">Scale up first. Sell when you are ready.</h2>
+          <p>Buyers pay for accounts, documented process, and a business that runs without the owner on every call. We work on those before the sale, so you increase business value before selling.</p>
           <div class="cta-row">
             <a class="btn btn-ghost" href="{{R}}sellers/">How it works for sellers</a>
           </div>
         </div>
         <ol class="steps">
           <li><span class="step-n">01</span><div><h3>Understand the business</h3><p>What you sell, where you sell it, how many accounts you carry, what you still do yourself each week, and how much more work your crews can take.</p></div></li>
-          <li><span class="step-n">02</span><div><h3>Work the levers through Swyft HQ</h3><p>A door-to-door team sells your service on your paperwork, up to the capacity you set. Where it fits, Swyft International fills calling, support, bookkeeping, or admin seats.</p></div></li>
+          <li><span class="step-n">02</span><div><h3>Scale up with Swyft growth options</h3><p>A Swyft HQ door-to-door team sells your service on your paperwork, up to the capacity you set. Where it fits, Swyft International fills calling, support, bookkeeping, or admin seats, Swyft Digital runs paid lead ads with a setter who books appointments, and Swyft Outbound runs cold calling and cold email outreach.</p></div></li>
           <li><span class="step-n">03</span><div><h3>Run the sale conversation</h3><p>When you decide it is time, we talk through the sale. Your counsel and the usual due diligence are part of it.</p></div></li>
         </ol>
       </div>
@@ -414,25 +558,27 @@ HOME_MAIN = f"""    <section class="hero hero-home">
       <div class="wrap split">
         <div class="split-copy">
           <span class="eyebrow"><span class="dot"></span>For buyers</span>
-          <h2 id="buyers-h">Bought the business. Now grow it.</h2>
-          <p>A new owner has to learn the operation and grow it at the same time. Swyft HQ can carry the selling and some of the back-office work.</p>
+          <h2 id="buyers-h">Bought the business. Now scale it.</h2>
+          <p>A new owner has to learn the operation and grow it at the same time. Swyft can carry the selling, the outreach, and some of the back-office work while you learn the business you bought.</p>
           <div class="cta-row">
             <a class="btn btn-ghost" href="{{R}}buyers/">How it works for buyers</a>
           </div>
         </div>
         <ol class="steps">
-          <li><span class="step-n">01</span><div><h3>Tell us what you are looking for</h3><p>The trade, the area, and the size of business you want. We will be straight with you about what we know of and what we do not.</p></div></li>
+          <li><span class="step-n">01</span><div><h3>Tell us what you bought, or what you are looking for</h3><p>The trade, the area, and the size of the business. We will be straight with you about what we know of and what we do not.</p></div></li>
           <li><span class="step-n">02</span><div><h3>Close with your own advisors</h3><p>Counsel and due diligence stay with you and your advisors. We do not hand out legal or tax advice.</p></div></li>
-          <li><span class="step-n">03</span><div><h3>Grow it after the purchase</h3><p>Swyft HQ can deploy a door-to-door team to add sold accounts and place offshore staff through Swyft International to take operational work off your plate.</p></div></li>
+          <li><span class="step-n">03</span><div><h3>Grow it after the purchase</h3><p>Swyft HQ can deploy a door-to-door team to add sold accounts and place offshore staff through Swyft International to take operational work off your plate. Swyft Digital and Swyft Outbound add paid lead ads with a setter and cold calling and cold email outreach.</p></div></li>
         </ol>
       </div>
     </section>
 
-    <section class="section" aria-labelledby="levers-h">
+{growth_section("Four growth options", "The same options serve both sides: buyers scaling after a purchase and owners scaling up before a sale. We pick the ones that fit your business on a call.")}
+
+    <section class="band" aria-labelledby="levers-h">
       <div class="wrap">
         <div class="section-head">
           <h2 id="levers-h">Where the value comes from</h2>
-          <p>Each lever is a service Swyft HQ runs today. No made-up multiples. Follow the links to see exactly how each one works.</p>
+          <p>What a buyer looks at, and the Swyft HQ service behind each lever. No made-up multiples. Follow the links to see exactly how each one works.</p>
         </div>
         <div class="grid3">
 {lever_cards()}
@@ -440,7 +586,7 @@ HOME_MAIN = f"""    <section class="hero hero-home">
       </div>
     </section>
 
-    <section class="band" aria-labelledby="ind-h">
+    <section class="section" aria-labelledby="ind-h">
       <div class="wrap">
         <div class="section-head">
           <h2 id="ind-h">Trades Swyft HQ already runs</h2>
@@ -450,37 +596,51 @@ HOME_MAIN = f"""    <section class="hero hero-home">
       </div>
     </section>
 
+{faq_section("Questions about a value-added business broker", HOME_FAQ, cls="band")}
+
 {cta_band("{R}", "Talk to Colin about your business.", "Selling in a year or two, or just bought? Tell us where things stand. The first step is a conversation, not a valuation.")}
 """
 
-HOME_LD = {
-    "@context": "https://schema.org",
-    "@graph": [
-        {
-            "@type": "WebSite",
-            "@id": WEBSITE_ID,
-            "url": SITE_URL,
-            "name": "Swyft Business Broker",
-            "description": HOME_DESC,
-            "inLanguage": "en-US",
-            "publisher": {"@id": ORG_ID},
-        },
-        ORG,
-    ],
-}
+HOME_LD = page_ld("WebPage", "Home", HOME_TITLE, SITE_URL, HOME_DESC, faqs=HOME_FAQ)
 
 # ---------------------------------------------------------------- Sellers
-SELLERS_TITLE = "For sellers | Swyft Business Broker"
-SELLERS_DESC = "Selling a home-service business? Raise its value first: more sold accounts from Swyft HQ door-to-door teams and less owner dependence through Swyft International."
+SELLERS_TITLE = "Increase business value before selling | Swyft Business Broker"
+SELLERS_DESC = "Planning to sell? Scale up first: Swyft HQ door-to-door teams, Swyft International placements, Swyft Digital paid lead ads, and Swyft Outbound cold calling and email."
+
+SELLERS_FAQ = [
+    (
+        "Do I have to sell to use the growth services?",
+        "No. Swyft HQ works with owners who have no plan to sell, and so can the other growth options. The broker side only matters when you decide you want to.",
+    ),
+    (
+        "Will you list my business somewhere?",
+        "Not without talking to you first. Nothing about your business goes public from a contact form or a first call.",
+    ),
+    (
+        "How long do I need to scale up before selling?",
+        "We do not promise a timeline. It depends on your market, your crews, and what a buyer will look at. You decide when to sell.",
+    ),
+    (
+        "What does it cost?",
+        "The door-to-door rate is a revenue share per sold account, written in the agreement. Swyft International charges a success fee on placements, published on its page. Swyft Digital, Swyft Outbound, and broker terms are discussed directly on a call.",
+    ),
+    (
+        "Do I need a lawyer?",
+        "A sale of a business normally involves counsel and due diligence on both sides. We are not your lawyer and do not give legal advice.",
+    ),
+]
 
 SELLERS_MAIN = f"""    <section class="hero hero-sub">
 {hero_bg()}
       <div class="wrap">
 {crumbs("{R}", "Sellers")}
         <span class="eyebrow"><span class="dot"></span>For owners who want to sell</span>
-        <h1>Make the business worth more <span class="grad">before you sell it.</span></h1>
-        <p class="lede">Buyers look at the accounts on the books, how the work gets sold, and how much of it depends on you. Those can change before a sale. Swyft HQ does that work.</p>
-{answer("We learn how your business runs, use Swyft HQ door-to-door teams and Swyft International placements to work on the parts a buyer looks at, and run the sale conversation when you say you are ready. We will not show you invented listings, and we will not promise a timeline or a price.")}
+        <h1>Increase business value before selling. <span class="grad">Scale up first.</span></h1>
+        <p class="lede">Make the business worth more before you sell it. Buyers look at the accounts on the books, how the work gets sold, and how much of it depends on you. Those can change before a sale, and Swyft's growth teams do that work. We will not show you invented listings, and we will not promise a timeline or a price.</p>
+        <div class="cta-row">
+          <a class="btn" href="{{R}}contact/">Talk to Colin</a>
+          <a class="btn btn-ghost" href="{{R}}buyers/">Just bought a business? See buyers</a>
+        </div>
       </div>
     </section>
 
@@ -497,9 +657,10 @@ SELLERS_MAIN = f"""    <section class="hero hero-sub">
             <p>We start with a call. What you sell, the area you cover, how many accounts you carry, which ones renew, what your crews can handle, and which jobs still need you personally.</p>
           </div></li>
           <li><span class="step-n">02</span><div>
-            <h3>Work the levers through Swyft HQ</h3>
+            <h3>Scale up with Swyft growth options</h3>
             <p>If your trade fits, Swyft HQ recruits, trains, houses, and manages a door-to-door team that sells your service on your paperwork. You keep the brand, the customer, and the install, service, and warranty work, and you set the capacity the team sells up to.</p>
             <p>If calls, support, bookkeeping, or admin keep you tied to the business, Swyft International can place offshore staff in those seats.</p>
+            <p>Swyft Digital runs paid lead ads with a setter who books appointments. Swyft Outbound runs cold calling and cold email outreach.</p>
           </div></li>
           <li><span class="step-n">03</span><div>
             <h3>Run the sale conversation when you are ready</h3>
@@ -509,7 +670,9 @@ SELLERS_MAIN = f"""    <section class="hero hero-sub">
       </div>
     </section>
 
-    <section class="band" aria-labelledby="deal-h">
+{growth_section("Four ways to scale up before selling", "Pick the ones that fit. Each one works on something a buyer looks at: accounts, a written sales process, or how much still depends on you.", cls="band")}
+
+    <section class="section" aria-labelledby="deal-h">
       <div class="wrap">
         <div class="section-head">
           <h2 id="deal-h">How the door-to-door deal works</h2>
@@ -535,7 +698,7 @@ SELLERS_MAIN = f"""    <section class="hero hero-sub">
       </div>
     </section>
 
-    <section class="section" aria-labelledby="fit-h">
+    <section class="band" aria-labelledby="fit-h">
       <div class="wrap">
         <div class="section-head">
           <h2 id="fit-h">Trades that fit</h2>
@@ -545,7 +708,7 @@ SELLERS_MAIN = f"""    <section class="hero hero-sub">
       </div>
     </section>
 
-    <section class="band" aria-labelledby="not-h">
+    <section class="section" aria-labelledby="not-h">
       <div class="wrap split">
         <div class="split-copy">
           <span class="eyebrow"><span class="dot"></span>Straight answers</span>
@@ -568,53 +731,57 @@ SELLERS_MAIN = f"""    <section class="hero hero-sub">
       </div>
     </section>
 
-    <section class="section faq" aria-labelledby="faq-h">
-      <div class="wrap">
-        <h2 id="faq-h">Seller questions</h2>
-        <div class="faq-list">
-          <details>
-            <summary><h3>Do I have to sell to use the Swyft HQ services?</h3></summary>
-            <div class="faq-a"><p>No. Swyft HQ works with owners who have no plan to sell. The broker side only matters when you decide you want to.</p></div>
-          </details>
-          <details>
-            <summary><h3>Will you list my business somewhere?</h3></summary>
-            <div class="faq-a"><p>Not without talking to you first. Nothing about your business goes public from a contact form or a first call.</p></div>
-          </details>
-          <details>
-            <summary><h3>What does it cost?</h3></summary>
-            <div class="faq-a"><p>The door-to-door rate is a revenue share per sold account, written in the agreement. Swyft International charges a success fee on placements, published on its page. Broker terms are discussed directly on a call.</p></div>
-          </details>
-          <details>
-            <summary><h3>Do I need a lawyer?</h3></summary>
-            <div class="faq-a"><p>A sale of a business normally involves counsel and due diligence on both sides. We are not your lawyer and do not give legal advice.</p></div>
-          </details>
-        </div>
-      </div>
-    </section>
+{faq_section("Seller questions", SELLERS_FAQ, cls="band")}
 
 {cta_band("{R}", "Thinking about selling?", "Tell us what the business does and when you might sell. We will tell you plainly whether Swyft HQ can help first.", HQ_HOW, "How Swyft HQ works")}
 """
 
 # ---------------------------------------------------------------- Buyers
-BUYERS_TITLE = "For buyers | Swyft Business Broker"
-BUYERS_DESC = "Buying a home-service or related business? After the purchase, Swyft HQ door-to-door teams can add accounts and Swyft International can take operational work off the new owner."
+BUYERS_TITLE = "Grow a business after buying | Swyft Business Broker"
+BUYERS_DESC = "Bought a business? Scale it with Swyft HQ door-to-door teams, Swyft International placements, Swyft Digital paid lead ads with a setter, and Swyft Outbound cold outreach."
+
+BUYERS_FAQ = [
+    (
+        "Do you have businesses for sale?",
+        "No. There are no listings on this site and no list of deals. Tell us what you are looking for and we will be straight about what we know of and what we do not.",
+    ),
+    (
+        "I already bought a business. Can you still help?",
+        "Yes. Helping people who bought a business scale it is one of the two things Swyft Business Broker does. We start with a call about the business and pick the growth options that fit.",
+    ),
+    (
+        "Which growth option fits my business?",
+        "It depends on the business. Door-to-door teams fit the trades Swyft HQ already runs. Swyft International places offshore staff in office seats. Swyft Digital runs paid lead ads with a setter who books appointments. Swyft Outbound runs cold calling and cold email outreach.",
+    ),
+    (
+        "Do you promise growth numbers?",
+        "No. Results depend on your market, your crews, and your offer. We do not quote numbers before seeing the business.",
+    ),
+    (
+        "Do you give legal or tax advice on the purchase?",
+        "No. Counsel and due diligence stay with you and your advisors.",
+    ),
+]
 
 BUYERS_MAIN = f"""    <section class="hero hero-sub">
 {hero_bg()}
       <div class="wrap">
 {crumbs("{R}", "Buyers")}
         <span class="eyebrow"><span class="dot"></span>For buyers</span>
-        <h1>Buy the business. <span class="grad">Then grow it.</span></h1>
-        <p class="lede">A new owner has to learn the operation and grow it at once. Swyft HQ can take on the selling and some of the operational work so you can focus on running it.</p>
-{answer("After you buy a home-service or related business, Swyft HQ can deploy a door-to-door team to sell the service on your paperwork, and Swyft International can place offshore staff for appointment setting, support, bookkeeping, or admin. Tell us what you are looking for. We do not run a marketplace or a list of deals.")}
+        <h1>Grow a business after buying it. <span class="grad">Then scale it.</span></h1>
+        <p class="lede">Buy the business, then grow it. A new owner has to learn the operation and grow it at once. Swyft can take on the selling, the outreach, and some of the operational work so you can focus on running it. We do not run a marketplace or a list of deals.</p>
+        <div class="cta-row">
+          <a class="btn" href="{{R}}contact/">Talk to Colin</a>
+          <a class="btn btn-ghost" href="{{R}}sellers/">Planning to sell? See sellers</a>
+        </div>
       </div>
     </section>
 
     <section class="section" aria-labelledby="after-h">
       <div class="wrap">
         <div class="section-head">
-          <h2 id="after-h">What Swyft HQ can do after the purchase</h2>
-          <p>Two services, both live on Swyft HQ today.</p>
+          <h2 id="after-h">How to scale after the purchase</h2>
+          <p>Four growth options. Door-to-door teams and International placements run through Swyft HQ. Swyft Digital and Swyft Outbound cover paid lead ads and cold outreach.</p>
         </div>
         <div class="grid3">
           <a class="card" href="{HQ_HOW}">
@@ -633,8 +800,23 @@ BUYERS_MAIN = f"""    <section class="hero hero-sub">
           </a>
           <div class="card">
             <span class="card-num">03</span>
+            <h3>Swyft Digital</h3>
+            <p>{DIGITAL_DESC}</p>
+          </div>
+          <div class="card">
+            <span class="card-num">04</span>
+            <h3>Swyft Outbound</h3>
+            <p>{OUTBOUND_DESC}</p>
+          </div>
+          <div class="card">
+            <span class="card-num">05</span>
             <h3>Sold to your capacity</h3>
             <p>A new owner often does not know yet how much the crews can absorb. You set the line, and the team sells up to it. Door-to-door work stays with the D2D teams; International covers the office seats.</p>
+          </div>
+          <div class="card">
+            <span class="card-num">06</span>
+            <h3>Only what fits</h3>
+            <p>You do not need all four. We start with a call about the business you bought and pick the options that fit it.</p>
           </div>
         </div>
       </div>
@@ -648,9 +830,9 @@ BUYERS_MAIN = f"""    <section class="hero hero-sub">
           <p>No buyer scorecard, no gated deal room. A conversation, then work.</p>
         </div>
         <ol class="steps">
-          <li><span class="step-n">01</span><div><h3>Tell us what you are looking for</h3><p>Trade, area, size, and whether you have already bought. We will be straight about what we know of and what we do not.</p></div></li>
+          <li><span class="step-n">01</span><div><h3>Tell us what you bought, or what you are looking for</h3><p>Trade, area, size, and whether you have already bought. We will be straight about what we know of and what we do not.</p></div></li>
           <li><span class="step-n">02</span><div><h3>Close with your own advisors</h3><p>Your counsel and due diligence run the purchase. We do not give legal or tax advice.</p></div></li>
-          <li><span class="step-n">03</span><div><h3>Put Swyft HQ to work</h3><p>If the trade fits, a door-to-door team deploys after a permit check and housing setup. If office work is the bottleneck, Swyft International starts a placement.</p></div></li>
+          <li><span class="step-n">03</span><div><h3>Put Swyft to work</h3><p>If the trade fits, a door-to-door team deploys after a permit check and housing setup. If office work is the bottleneck, Swyft International starts a placement. If you need more booked appointments or more outreach, Swyft Digital runs paid lead ads with a setter and Swyft Outbound runs cold calling and cold email.</p></div></li>
         </ol>
       </div>
     </section>
@@ -665,21 +847,22 @@ BUYERS_MAIN = f"""    <section class="hero hero-sub">
       </div>
     </section>
 
-{cta_band("{R}", "Tell us what you are looking for.", "The trade, the area, the size, and where you are in the process. Colin will reply directly.", HQ_INTL, "See Swyft International")}
+{faq_section("Buyer questions", BUYERS_FAQ, cls="band")}
+
+{cta_band("{R}", "Tell us what you bought, or what you are looking for.", "The trade, the area, the size, and where you are in the process. Colin will reply directly.", HQ_INTL, "See Swyft International")}
 """
 
 # ---------------------------------------------------------------- About
-ABOUT_TITLE = "About | Swyft Business Broker"
-ABOUT_DESC = "Swyft Business Broker is the business-broker offer of Swyft (Swyft Solutions LLC), led by Colin Speer. The growth work is done by Swyft HQ."
+ABOUT_TITLE = "About a value-added business broker | Swyft Business Broker"
+ABOUT_DESC = "Swyft Business Broker, led by Colin Speer, is the value-added business broker offer of Swyft Solutions LLC. Growth work runs through four Swyft teams."
 
 ABOUT_MAIN = f"""    <section class="hero hero-sub">
 {hero_bg()}
       <div class="wrap">
 {crumbs("{R}", "About")}
         <span class="eyebrow"><span class="dot"></span>About</span>
-        <h1>A broker backed by <span class="grad">a team that sells.</span></h1>
-        <p class="lede">Swyft Business Broker is the business-broker offer of Swyft (Swyft Solutions LLC). Colin Speer leads the company.</p>
-{answer("Swyft Business Broker is run by Swyft, the same company behind Swyft HQ. The value work before a sale and the growth work after a purchase are done by Swyft HQ's door-to-door teams and, where it fits, Swyft International placements. Contact is by email or phone.")}
+        <h1>A value-added business broker <span class="grad">backed by teams that sell.</span></h1>
+        <p class="lede">Swyft Business Broker is the business-broker offer of Swyft (Swyft Solutions LLC), the same company behind Swyft HQ. Colin Speer leads the company. We help people who bought a business scale it, and help owners who want to sell scale up first.</p>
       </div>
     </section>
 
@@ -687,16 +870,19 @@ ABOUT_MAIN = f"""    <section class="hero hero-sub">
       <div class="wrap split">
         <div class="split-copy">
           <span class="eyebrow"><span class="dot"></span>Who does the work</span>
-          <h2 id="who-h">One company, two offers</h2>
+          <h2 id="who-h">One company, several offers</h2>
         </div>
         <div class="prose">
           <p><strong>Swyft HQ</strong> recruits, trains, houses, and manages door-to-door reps who sell a client's service on the client's paperwork. The client keeps the brand, the customer, and the install, service, and warranty work. It runs in exteriors and roofing, window cleaning, pest control, lawn care, fiber internet and wireless, interior home improvement, home security, water treatment, and HVAC.</p>
           <p><strong>Swyft International</strong> places offshore staff in seats that do not need a truck: appointment setting, customer support, bookkeeping, and admin.</p>
-          <p><strong>Swyft Business Broker</strong> puts those services to work around a sale: raising value before an owner sells, and growing the business after a buyer buys.</p>
+          <p><strong>Swyft Digital</strong> runs paid lead ads with a setter who books appointments.</p>
+          <p><strong>Swyft Outbound</strong> runs cold calling and cold email outreach.</p>
+          <p><strong>Swyft Business Broker</strong> puts those services to work around a sale: helping an owner scale up and raise value before selling, and helping a buyer scale the business after buying. Colin Speer leads it, and you can reach him directly by email or phone.</p>
           <div class="cta-row">
             <a class="btn btn-ghost" href="{HQ_ABOUT}">About Swyft HQ {ARROW}</a>
             <a class="btn btn-ghost" href="{HQ}">Swyft HQ home {ARROW}</a>
           </div>
+          <p>Next: how it works <a href="{{R}}sellers/">for sellers</a> and <a href="{{R}}buyers/">for buyers</a>.</p>
         </div>
       </div>
     </section>
@@ -737,7 +923,7 @@ ABOUT_MAIN = f"""    <section class="hero hero-sub">
 """
 
 # ---------------------------------------------------------------- Contact
-CONTACT_TITLE = "Contact | Swyft Business Broker"
+CONTACT_TITLE = "Contact Colin Speer | Swyft Business Broker"
 CONTACT_DESC = "Contact Colin Speer at Swyft Business Broker by email at colin@swyft-hq.com or by phone at 267-606-8667."
 
 CONTACT_MAIN = f"""    <section class="hero hero-sub">
@@ -745,9 +931,8 @@ CONTACT_MAIN = f"""    <section class="hero hero-sub">
       <div class="wrap">
 {crumbs("{R}", "Contact")}
         <span class="eyebrow"><span class="dot"></span>Contact</span>
-        <h1>Talk to <span class="grad">Colin.</span></h1>
-        <p class="lede">Tell us whether you are selling, buying, or not sure yet. Colin Speer reads every message.</p>
-{answer(f'Email <a href="mailto:{EMAIL}">{EMAIL}</a> or call <a href="tel:{PHONE_TEL}">{PHONE_DISPLAY}</a>. The form below opens your email app with your message filled in. It starts a conversation. It does not produce a quote or a valuation.')}
+        <h1>Contact a business broker. <span class="grad">Talk to Colin.</span></h1>
+        <p class="lede">Tell us whether you bought a business and want to scale it, want to scale up before selling, or are not sure yet. Colin Speer reads every message. Email <a href="mailto:{EMAIL}">{EMAIL}</a> or call <a href="tel:{PHONE_TEL}">{PHONE_DISPLAY}</a>. The form below opens your email app with your message filled in. It starts a conversation. It does not produce a quote or a valuation.</p>
       </div>
     </section>
 
@@ -786,7 +971,7 @@ CONTACT_MAIN = f"""    <section class="hero hero-sub">
               <legend>I am a</legend>
               <div class="choice">
                 <label><input type="radio" name="role" value="Seller" required> Seller</label>
-                <label><input type="radio" name="role" value="Buyer"> Buyer</label>
+                <label><input type="radio" name="role" value="Buyer"> Buyer or new owner</label>
                 <label><input type="radio" name="role" value="Not sure"> Not sure</label>
               </div>
             </fieldset>
@@ -813,9 +998,8 @@ PRIVACY_MAIN = f"""    <section class="hero hero-sub">
       <div class="wrap">
 {crumbs("{R}", "Privacy")}
         <span class="eyebrow"><span class="dot"></span>Privacy</span>
-        <h1>Privacy policy</h1>
-        <p class="lede">Last updated November 25, {YEAR}.</p>
-{answer("We only get what you send us by email or phone. We use it to reply to you. We do not sell personal information. Email us to see, correct, or delete what we have.")}
+        <h1>Privacy policy for Swyft Business Broker</h1>
+        <p class="lede">Last updated November 25, {YEAR}. We only get what you send us by email or phone. We use it to reply to you. We do not sell personal information. Email us to see, correct, or delete what we have.</p>
       </div>
     </section>
 
@@ -840,8 +1024,61 @@ PRIVACY_MAIN = f"""    <section class="hero hero-sub">
           <h2>Changes</h2>
           <p>If this policy changes, we will update this page and the date at the top.</p>
           <h2>Contact</h2>
-          <p>Swyft Solutions LLC. Email <a href="mailto:{EMAIL}">{EMAIL}</a> or call <a href="tel:{PHONE_TEL}">{PHONE_DISPLAY}</a>.</p>
+          <p>Swyft Solutions LLC. Email <a href="mailto:{EMAIL}">{EMAIL}</a> or call <a href="tel:{PHONE_TEL}">{PHONE_DISPLAY}</a>, or use the <a href="{{R}}contact/">contact page</a>.</p>
         </div>
+      </div>
+    </section>
+"""
+
+# ---------------------------------------------------------------- Sitemap
+SITEMAP_TITLE = "Sitemap | Swyft Business Broker"
+SITEMAP_DESC = "Every page on the Swyft Business Broker site: home, sellers, buyers, about, contact, and privacy, plus links to Swyft HQ and Swyft International."
+
+SITE_PAGES = [
+    ("", "Home", "Value-added business broker for buyers scaling after a purchase and owners scaling up before a sale."),
+    ("sellers/", "Sellers", "Increase business value before selling: scale up first, then run the sale conversation."),
+    ("buyers/", "Buyers", "Grow a business after buying it with Swyft growth options."),
+    ("about/", "About", "Who runs Swyft Business Broker and which Swyft teams do the growth work."),
+    ("contact/", "Contact", "Talk to Colin Speer by email, phone, or the contact form."),
+    ("privacy/", "Privacy", "How we handle what you send us."),
+]
+
+
+def sitemap_list():
+    rows = "\n".join(
+        f'          <li><a href="{{R}}{h}">{n}</a><p>{d}</p></li>' for h, n, d in SITE_PAGES
+    )
+    return rows
+
+
+SITEMAP_MAIN = f"""    <section class="hero hero-sub">
+{hero_bg()}
+      <div class="wrap">
+{crumbs("{R}", "Sitemap")}
+        <span class="eyebrow"><span class="dot"></span>Sitemap</span>
+        <h1>Swyft Business Broker sitemap</h1>
+        <p class="lede">Every page on this business broker site, in one list.</p>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="pages-h">
+      <div class="wrap">
+        <h2 id="pages-h">Pages</h2>
+        <ul class="sitemap-list">
+{sitemap_list()}
+        </ul>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="swyft-h">
+      <div class="wrap">
+        <h2 id="swyft-h">Swyft growth services</h2>
+        <ul class="sitemap-list">
+          <li><a href="{HQ}">Swyft HQ</a><p>Door-to-door sales teams. See <a href="{HQ_HOW}">how it works</a> and <a href="{HQ_IND}">industries</a>.</p></li>
+          <li><a href="{HQ_INTL}">Swyft International</a><p>Offshore staff placements. Also at <a href="{INTL_SITE}">swyftinternational.com</a>.</p></li>
+          <li>{svc_name("Swyft Digital", DIGITAL_URL)}<p>{DIGITAL_DESC}</p></li>
+          <li>{svc_name("Swyft Outbound", OUTBOUND_URL)}<p>{OUTBOUND_DESC}</p></li>
+        </ul>
       </div>
     </section>
 """
@@ -875,19 +1112,61 @@ NOTFOUND_MAIN = f"""    <section class="hero hero-sub">
 """
 
 
+# Search and AI retrieval bots are allowed explicitly (and by the * rule).
+ALLOWED_BOTS = [
+    "Googlebot", "Bingbot", "DuckDuckBot", "Applebot", "Applebot-Extended",
+    "Google-Extended", "GPTBot", "OAI-SearchBot", "ChatGPT-User",
+    "ClaudeBot", "Claude-SearchBot", "Claude-User", "anthropic-ai",
+    "PerplexityBot", "Perplexity-User", "CCBot", "Amazonbot", "Meta-ExternalAgent",
+]
+
+
+def robots_txt():
+    blocks = ["User-agent: *\nAllow: /"] + [f"User-agent: {b}\nAllow: /" for b in ALLOWED_BOTS]
+    return "\n\n".join(blocks) + f"\n\nSitemap: {SITE_URL}sitemap.xml\n"
+
+
+def llms_txt():
+    pages = "\n".join(f"- [{n}]({SITE_URL}{h}): {d}" for h, n, d in SITE_PAGES)
+    return f"""# Swyft Business Broker
+
+> Swyft Business Broker is a value-added business broker run by Swyft (Swyft Solutions LLC) and led by Colin Speer. It helps people who bought a business scale it, and helps owners who want to sell scale up before selling. There are no listings, and no price or timeline is promised.
+
+Growth options:
+
+- Swyft HQ door-to-door sales teams: {HQ}
+- Swyft International offshore staff placements: {HQ_INTL}
+- Swyft Digital: {DIGITAL_DESC}
+- Swyft Outbound: {OUTBOUND_DESC}
+
+Contact: Colin Speer, {EMAIL}, {PHONE_DISPLAY}. Start at {SITE_URL}contact/
+
+## Pages
+
+{pages}
+- [Sitemap]({SITE_URL}sitemap/): Every page on the site.
+
+## Optional
+
+- [sitemap.xml]({SITE_URL}sitemap.xml)
+"""
+
+
 def build():
     pages = []
     write_page("", HOME_TITLE, HOME_DESC, HOME_MAIN, ld=HOME_LD)
     pages.append("")
-    for rel, kind, title, desc, main, scripts in [
-        ("sellers", "WebPage", SELLERS_TITLE, SELLERS_DESC, SELLERS_MAIN, ""),
-        ("buyers", "WebPage", BUYERS_TITLE, BUYERS_DESC, BUYERS_MAIN, ""),
-        ("about", "AboutPage", ABOUT_TITLE, ABOUT_DESC, ABOUT_MAIN, ""),
-        ("contact", "ContactPage", CONTACT_TITLE, CONTACT_DESC, CONTACT_MAIN, CONTACT_SCRIPTS),
-        ("privacy", "WebPage", PRIVACY_TITLE, PRIVACY_DESC, PRIVACY_MAIN, ""),
+    for rel, kind, crumb, title, desc, main, scripts, faqs, person in [
+        ("sellers", "WebPage", "Sellers", SELLERS_TITLE, SELLERS_DESC, SELLERS_MAIN, "", SELLERS_FAQ, False),
+        ("buyers", "WebPage", "Buyers", BUYERS_TITLE, BUYERS_DESC, BUYERS_MAIN, "", BUYERS_FAQ, False),
+        ("about", "AboutPage", "About", ABOUT_TITLE, ABOUT_DESC, ABOUT_MAIN, "", None, True),
+        ("contact", "ContactPage", "Contact", CONTACT_TITLE, CONTACT_DESC, CONTACT_MAIN, CONTACT_SCRIPTS, None, True),
+        ("privacy", "WebPage", "Privacy", PRIVACY_TITLE, PRIVACY_DESC, PRIVACY_MAIN, "", None, False),
+        ("sitemap", "WebPage", "Sitemap", SITEMAP_TITLE, SITEMAP_DESC, SITEMAP_MAIN, "", None, False),
     ]:
         url = SITE_URL + rel + "/"
-        write_page(rel, title, desc, main, current=rel + "/", ld=page_ld(kind, title, url, desc), scripts=scripts)
+        ld = page_ld(kind, crumb, title, url, desc, faqs=faqs, person=person)
+        write_page(rel, title, desc, main, current=rel + "/", ld=ld, scripts=scripts)
         pages.append(rel + "/")
 
     # 404: same chrome, links resolved from the site root via <base>.
@@ -906,10 +1185,9 @@ def build():
         f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}\n</urlset>\n',
         encoding="utf-8",
     )
-    (ROOT / "robots.txt").write_text(
-        f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8"
-    )
-    print("Built:", ", ".join(["index.html"] + [p + "index.html" for p in pages[1:]] + ["404.html", "sitemap.xml", "robots.txt"]))
+    (ROOT / "robots.txt").write_text(robots_txt(), encoding="utf-8")
+    (ROOT / "llms.txt").write_text(llms_txt(), encoding="utf-8")
+    print("Built:", ", ".join(["index.html"] + [p + "index.html" for p in pages[1:]] + ["404.html", "sitemap.xml", "robots.txt", "llms.txt"]))
 
 
 if __name__ == "__main__":
